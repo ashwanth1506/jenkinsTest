@@ -6,6 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class HelloTest {
     @Test
     void testMessage() {
-        assertEquals("Hello from Maven + Jenkins!", Hello.message());
+        assertEquals("Hello from Maven + Jenkins!!!!", Hello.message());
     }
 }
