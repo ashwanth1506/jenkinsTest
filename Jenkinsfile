@@ -1,14 +1,13 @@
+
 pipeline {
 
-    agent {
-        label 'windows'
-    }
+    agent any
 
     parameters {
         choice(
             name: 'ENVIRONMENT',
             choices: ['dev', 'test', 'prod'],
-            description: 'Select the deployment environment'
+            description: 'Select deployment environment'
         )
     }
 
@@ -16,11 +15,7 @@ pipeline {
         APP_NAME = 'maven-jenkins-demo'
         VERSION = '1.0'
 
-        // Secret Text credential
         MY_SECRET = credentials('my-secret')
-
-        // Username + Password credential
-        GIT_CREDENTIALS = credentials('c69a7bc2-a195-4b27-b4b7-4f044dc62ab2')
     }
 
     tools {
@@ -40,18 +35,15 @@ pipeline {
 
         stage('Check Agent') {
             steps {
-                bat '''
-                    echo ===== AGENT INFORMATION =====
-                    echo Agent:
-                    hostname
+                sh '''
+                    echo "===== AGENT INFORMATION ====="
+                    echo "Agent: $(hostname)"
+                    echo "Workspace: $WORKSPACE"
 
-                    echo Workspace:
-                    echo %WORKSPACE%
-
-                    echo Java:
+                    echo "Java Version:"
                     java -version
 
-                    echo Maven:
+                    echo "Maven Version:"
                     mvn -version
                 '''
             }
@@ -59,7 +51,7 @@ pipeline {
 
         stage('Build') {
             steps {
-                bat 'mvn clean compile'
+                sh 'mvn clean compile'
             }
         }
 
@@ -68,13 +60,13 @@ pipeline {
 
                 stage('Unit Tests') {
                     steps {
-                        bat 'mvn test'
+                        sh 'mvn test'
                     }
                 }
 
                 stage('Java Check') {
                     steps {
-                        bat 'java -version'
+                        sh 'java -version'
                     }
                 }
             }
@@ -82,31 +74,28 @@ pipeline {
 
         stage('Environment Info') {
             steps {
-                bat '''
-                    echo ===== ENVIRONMENT =====
-                    echo Application: %APP_NAME%
-                    echo Version: %VERSION%
-                    echo Environment: %ENVIRONMENT%
-                    echo Job: %JOB_NAME%
-                    echo Build Number: %BUILD_NUMBER%
-                    echo Workspace: %WORKSPACE%
+                sh '''
+                    echo "===== ENVIRONMENT ====="
+                    echo "Application: $APP_NAME"
+                    echo "Version: $VERSION"
+                    echo "Environment: $ENVIRONMENT"
+                    echo "Job: $JOB_NAME"
+                    echo "Build Number: $BUILD_NUMBER"
+                    echo "Workspace: $WORKSPACE"
                 '''
             }
         }
 
         stage('Credential Test') {
             steps {
-                bat '''
-                    echo Username: %GIT_CREDENTIALS_USR%
-                    echo Password: %GIT_CREDENTIALS_PSW%
-                    echo Secret: %MY_SECRET%
-                '''
+                echo 'Credentials are configured.'
+                echo 'Secret values will not be printed.'
             }
         }
 
         stage('Package') {
             steps {
-                bat 'mvn package -DskipTests'
+                sh 'mvn package -DskipTests'
             }
         }
 
@@ -133,12 +122,12 @@ pipeline {
             }
 
             steps {
-                bat '''
-                    echo =========================
-                    echo Deploying application
-                    echo Environment: %ENVIRONMENT%
-                    echo Application: %APP_NAME%
-                    echo =========================
+                sh '''
+                    echo "========================="
+                    echo "Deploying application"
+                    echo "Environment: $ENVIRONMENT"
+                    echo "Application: $APP_NAME"
+                    echo "========================="
                 '''
             }
         }
@@ -148,16 +137,15 @@ pipeline {
 
         success {
             echo 'Pipeline completed successfully!'
-
             archiveArtifacts artifacts: 'target/*.jar'
         }
 
         failure {
-            echo 'Pipeline failed!  '
+            echo 'Pipeline failed!'
         }
 
         always {
-            echo 'Pipeline has finished. '
+            echo 'Pipeline has finished.'
         }
     }
 }
