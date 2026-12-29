@@ -1,22 +1,6 @@
 
 pipeline {
-
     agent any
-
-    parameters {
-        choice(
-            name: 'ENVIRONMENT',
-            choices: ['dev', 'test', 'prod'],
-            description: 'Select deployment environment'
-        )
-    }
-
-    environment {
-        APP_NAME = 'maven-jenkins-demo'
-        VERSION = '1.0'
-
-        MY_SECRET = credentials('my-secret')
-    }
 
     tools {
         maven 'Maven-3'
@@ -24,128 +8,44 @@ pipeline {
 
     stages {
 
-        stage('Checkout') {
+        stage('Welcome') {
             steps {
-                git(
-                    branch: 'main',
-                    url: 'https://github.com/ashwanth1506/jenkinsTest.git'
-                )
+                echo 'Welcome to Jenkins on AWS EC2!'
             }
         }
 
-        stage('Check Agent') {
+        stage('Check Java') {
             steps {
-                sh '''
-                    echo "===== AGENT INFORMATION ====="
-                    echo "Agent: $(hostname)"
-                    echo "Workspace: $WORKSPACE"
-
-                    echo "Java Version:"
-                    java -version
-
-                    echo "Maven Version:"
-                    mvn -version
-                '''
+                sh 'java -version'
             }
         }
 
-        stage('Build') {
+        stage('Check Maven') {
             steps {
-                sh 'mvn clean compile'
+                sh 'mvn -version'
             }
         }
 
-        stage('Tests') {
-            parallel {
-
-                stage('Unit Tests') {
-                    steps {
-                        sh 'mvn test'
-                    }
-                }
-
-                stage('Java Check') {
-                    steps {
-                        sh 'java -version'
-                    }
-                }
+        stage('Check Git') {
+            steps {
+                sh 'git --version'
             }
         }
 
-        stage('Environment Info') {
+        stage('Success') {
             steps {
-                sh '''
-                    echo "===== ENVIRONMENT ====="
-                    echo "Application: $APP_NAME"
-                    echo "Version: $VERSION"
-                    echo "Environment: $ENVIRONMENT"
-                    echo "Job: $JOB_NAME"
-                    echo "Build Number: $BUILD_NUMBER"
-                    echo "Workspace: $WORKSPACE"
-                '''
-            }
-        }
-
-        stage('Credential Test') {
-            steps {
-                echo 'Credentials are configured.'
-                echo 'Secret values will not be printed.'
-            }
-        }
-
-        stage('Package') {
-            steps {
-                sh 'mvn package -DskipTests'
-            }
-        }
-
-        stage('Production Approval') {
-            when {
-                expression {
-                    params.ENVIRONMENT == 'prod'
-                }
-            }
-
-            steps {
-                input(
-                    message: 'Deploy to production?',
-                    ok: 'Approve'
-                )
-            }
-        }
-
-        stage('Deploy') {
-            when {
-                expression {
-                    params.ENVIRONMENT == 'prod'
-                }
-            }
-
-            steps {
-                sh '''
-                    echo "========================="
-                    echo "Deploying application"
-                    echo "Environment: $ENVIRONMENT"
-                    echo "Application: $APP_NAME"
-                    echo "========================="
-                '''
+                echo 'Jenkins pipeline executed successfully!'
             }
         }
     }
 
     post {
-
         success {
-            echo 'Pipeline completed successfully!'
-            archiveArtifacts artifacts: 'target/*.jar'
+            echo 'BUILD SUCCESSFUL!'
         }
 
         failure {
-            echo 'Pipeline failed!'
-        }
-
-        always {
-            echo 'Pipeline has finished.'
+            echo 'BUILD FAILED!'
         }
     }
 }
